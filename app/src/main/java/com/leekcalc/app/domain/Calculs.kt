@@ -125,8 +125,12 @@ private fun prochaineAction(totalPoireaux: Double, lignes: List<LignePlan>): Str
         bloquante.etat == EtatUsine.A_CONSTRUIRE -> "Construis l'usine $nom (niveau $cible à viser)"
         else -> {
             val reste = cible - bloquante.usine.niveau
-            val article = if (bloquante.recette == Recette.PROTEINE) "la" else "le"
-            "Monte $article $nom au niveau $cible (encore $reste amélioration${if (reste > 1) "s" else ""})"
+            val article = when {
+                nom.first().uppercaseChar() in "AEIOUÉÈÊH" -> "l'"
+                bloquante.recette == Recette.PROTEINE -> "la "
+                else -> "le "
+            }
+            "Monte $article$nom au niveau $cible (encore $reste amélioration${if (reste > 1) "s" else ""})"
         }
     }
 }

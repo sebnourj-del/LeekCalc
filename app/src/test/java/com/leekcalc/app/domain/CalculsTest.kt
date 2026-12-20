@@ -158,4 +158,15 @@ class CalculsTest {
             }
         }
     }
+
+    @Test fun `article devant le nom de l'usine`() {
+        val tout = Recette.entries.associateWith { Usine(1, 1, it.vitesseNiv1) }
+        val extrait = calculerPlan(1e15, Recette.EXTRAIT.chaine, tout).prochaineAction
+        assertTrue(extrait, extrait.startsWith("Monte le Jus") || extrait.contains("l'Extrait"))
+        val seulExtrait = tout + Recette.entries.filter { it != Recette.EXTRAIT }.associateWith { Usine(NIVEAU_MAX, 1, it.vitesseNiv1) }
+        val texte = calculerPlan(1e15, Recette.EXTRAIT.chaine, seulExtrait).prochaineAction
+        assertTrue(texte, texte.startsWith("Monte l'Extrait Épicé au niveau "))
+        val seulProt = tout + Recette.entries.filter { it != Recette.PROTEINE }.associateWith { Usine(NIVEAU_MAX, 1, it.vitesseNiv1) }
+        assertTrue(calculerPlan(1e15, Recette.STEAK.chaine, seulProt).prochaineAction.startsWith("Monte la Protéine"))
+    }
 }
