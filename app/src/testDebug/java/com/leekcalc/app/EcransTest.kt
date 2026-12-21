@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -89,10 +90,26 @@ class EcransTest {
         capturer("usines")
     }
 
+    @Test fun `vitesse affichee dans les details`() {
+        etat = EtatJeu(onglet = Onglet.USINES)
+        afficherPanneau()
+        regle.onAllNodesWithText("Détails ▾")[0].performClick()
+        val champ = regle.onNodeWithContentDescription("Vitesse affichée dans le jeu, Jus de Poireau")
+        champ.performClick()
+        champ.performTextReplacement("34,13")
+        regle.waitForIdle()
+        assertEquals(34.13, etat.vitesseAffichee(Recette.JUS)!!, 0.0)
+        regle.onNodeWithText("Cadence : 34,1 par s").assertExists()
+        capturer("usines_details")
+        champ.performTextReplacement("")
+        regle.waitForIdle()
+        assertEquals(null, etat.vitesseAffichee(Recette.JUS))
+    }
+
     @Test fun plan() {
         etat = EtatJeu(onglet = Onglet.PLAN)
         afficherPanneau()
-        regle.onNodeWithText("Gain de base : 85,3K / min (× 31,9 le poireau brut)").assertIsDisplayed()
+        regle.onNodeWithText("Gain de base : 170,6K / min (× 31,9 le poireau brut)").assertIsDisplayed()
         regle.onNodeWithText("Monte le Steak au niveau 7 (encore 6 améliorations)").assertIsDisplayed()
         capturer("plan")
     }
@@ -104,7 +121,7 @@ class EcransTest {
         regle.waitForIdle()
         assertEquals(Recette.JUS, etat.chaineChoisie)
         capturer("plan_jus")
-        regle.onNodeWithText("Gain de base : 10,7K / min (× 4,0 le poireau brut)").assertIsDisplayed()
+        regle.onNodeWithText("Gain de base : 21,4K / min (× 4,0 le poireau brut)").assertIsDisplayed()
     }
 
     @Test fun `plan de la chaine quantique`() {

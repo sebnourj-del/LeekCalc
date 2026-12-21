@@ -41,6 +41,13 @@ private fun cleChamp(i: Int) = doublePreferencesKey("champ_${i + 1}")
 private fun cleNiveau(r: Recette) = intPreferencesKey("niveau_${r.name}")
 private fun cleNombre(r: Recette) = intPreferencesKey("nombre_${r.name}")
 private fun cleVitesse(r: Recette) = doublePreferencesKey("vitesse_${r.name}")
+private fun cleAffichee(r: Recette) = doublePreferencesKey("vitesse_affichee_${r.name}")
+private fun cleNiveauAffichage(r: Recette) = intPreferencesKey("niveau_affichage_${r.name}")
+private fun cleMultValeur(r: Recette) = doublePreferencesKey("mult_valeur_${r.name}")
+private fun cleRaffinage(r: Recette) = doublePreferencesKey("raffinage_${r.name}")
+private val CLE_MULT_VITESSE = doublePreferencesKey("mult_vitesse")
+private val CLE_BONUS_MONDE = doublePreferencesKey("bonus_monde")
+private val CLE_MULT_POIREAU = doublePreferencesKey("mult_poireau")
 private val CLE_CHAINE = stringPreferencesKey("chaine")
 private val CLE_ONGLET = stringPreferencesKey("onglet")
 private val CLE_OPACITE = floatPreferencesKey("opacite_bulle")
@@ -56,6 +63,13 @@ private fun Preferences.versEtat(): EtatJeu {
         niveaux = d.niveaux.mapValues { (r, defaut) -> this[cleNiveau(r)] ?: defaut },
         nombres = d.nombres.mapValues { (r, defaut) -> this[cleNombre(r)] ?: defaut },
         vitesses = d.vitesses.mapValues { (r, defaut) -> this[cleVitesse(r)] ?: defaut },
+        vitessesAffichees = Recette.entries.mapNotNull { r -> this[cleAffichee(r)]?.let { r to it } }.toMap(),
+        niveauxAffichage = Recette.entries.mapNotNull { r -> this[cleNiveauAffichage(r)]?.let { r to it } }.toMap(),
+        multiplicateurVitesse = this[CLE_MULT_VITESSE] ?: d.multiplicateurVitesse,
+        bonusMonde = this[CLE_BONUS_MONDE] ?: d.bonusMonde,
+        multPoireau = this[CLE_MULT_POIREAU] ?: d.multPoireau,
+        multValeur = d.multValeur.mapValues { (r, defaut) -> this[cleMultValeur(r)] ?: defaut },
+        raffinage = d.raffinage.mapValues { (r, defaut) -> this[cleRaffinage(r)] ?: defaut },
         chaineChoisie = Recette.entries.find { it.name == this[CLE_CHAINE] },
         onglet = Onglet.entries.find { it.name == this[CLE_ONGLET] } ?: d.onglet,
         opaciteBulle = this[CLE_OPACITE] ?: d.opaciteBulle,
@@ -71,6 +85,20 @@ private fun MutablePreferences.ecrire(e: EtatJeu) {
     e.niveaux.forEach { (r, v) -> this[cleNiveau(r)] = v.coerceIn(1, NIVEAU_MAX) }
     e.nombres.forEach { (r, v) -> this[cleNombre(r)] = v.coerceIn(0, NOMBRE_MAX) }
     e.vitesses.forEach { (r, v) -> this[cleVitesse(r)] = v }
+    Recette.entries.forEach { r ->
+        val v = e.vitessesAffichees[r]
+        if (v == null) {
+            remove(cleAffichee(r)); remove(cleNiveauAffichage(r))
+        } else {
+            this[cleAffichee(r)] = v
+            this[cleNiveauAffichage(r)] = (e.niveauxAffichage[r] ?: e.niveaux.getValue(r)).coerceIn(1, NIVEAU_MAX)
+        }
+    }
+    this[CLE_MULT_VITESSE] = e.multiplicateurVitesse
+    this[CLE_BONUS_MONDE] = e.bonusMonde
+    this[CLE_MULT_POIREAU] = e.multPoireau
+    e.multValeur.forEach { (r, v) -> this[cleMultValeur(r)] = v }
+    e.raffinage.forEach { (r, v) -> this[cleRaffinage(r)] = v }
     if (e.chaineChoisie == null) remove(CLE_CHAINE) else this[CLE_CHAINE] = e.chaineChoisie.name
     this[CLE_ONGLET] = e.onglet.name
     this[CLE_OPACITE] = e.opaciteBulle

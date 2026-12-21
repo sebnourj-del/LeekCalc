@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.leekcalc.app.data.EtatJeu
+import com.leekcalc.app.data.MULTIPLICATEUR_VITESSE_REFERENCE
 import com.leekcalc.app.data.TaillePanneau
 import com.leekcalc.app.domain.Recette
 import kotlin.math.roundToInt
@@ -83,10 +84,74 @@ fun EcranReglages(etat: EtatJeu, modifier: Modifier = Modifier, modifierEtat: Mo
         OutlinedButton(
             onClick = {
                 focusManager.clearFocus()
-                modifierEtat { it.copy(vitesses = EtatJeu().vitesses) }
+                modifierEtat {
+                    it.copy(vitesses = EtatJeu().vitesses, multiplicateurVitesse = MULTIPLICATEUR_VITESSE_REFERENCE)
+                }
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Rétablir les valeurs par défaut") }
+
+        Text("Multiplicateur de vitesse des usines", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Le « (x3) » affiché dans la fiche d'une usine. Les vitesses ci-dessus ont été relevées " +
+                "avec x3. Sans effet sur une usine dont tu as saisi la vitesse affichée.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChampNombre(
+            etat.multiplicateurVitesse,
+            "Multiplicateur de vitesse des usines",
+            Modifier.fillMaxWidth(),
+            zeroAutorise = false,
+        ) { v -> modifierEtat { it.copy(multiplicateurVitesse = v) } }
+
+        var valeursOuvertes by remember { mutableStateOf(false) }
+        Text("Multiplicateurs de valeur", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Prix effectif = prix de base × bonus du monde × poireau × (valeur × raffinage) du produit " +
+                "et de chaque recette en amont. Sert au gain par minute.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = { valeursOuvertes = !valeursOuvertes }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (valeursOuvertes) "Masquer les détails" else "Détails")
+        }
+        if (valeursOuvertes) {
+            LigneMultiplicateur("Bonus du monde", etat.bonusMonde) { v -> modifierEtat { it.copy(bonusMonde = v) } }
+            LigneMultiplicateur("Poireau", etat.multPoireau) { v -> modifierEtat { it.copy(multPoireau = v) } }
+            Recette.entries.forEach { recette ->
+                Text(recette.nom)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChampNombre(
+                        etat.multValeur.getValue(recette),
+                        "Valeur, ${recette.nom}",
+                        Modifier.weight(1f),
+                        zeroAutorise = false,
+                    ) { v -> modifierEtat { it.copy(multValeur = it.multValeur + (recette to v)) } }
+                    ChampNombre(
+                        etat.raffinage.getValue(recette),
+                        "Raffinage, ${recette.nom}",
+                        Modifier.weight(1f),
+                        zeroAutorise = false,
+                    ) { v -> modifierEtat { it.copy(raffinage = it.raffinage + (recette to v)) } }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("valeur", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                    Text("raffinage", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    val d = EtatJeu()
+                    modifierEtat {
+                        it.copy(
+                            bonusMonde = d.bonusMonde, multPoireau = d.multPoireau,
+                            multValeur = d.multValeur, raffinage = d.raffinage,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Rétablir les multiplicateurs de valeur") }
+        }
 
         Text("Données", style = MaterialTheme.typography.titleLarge)
         OutlinedButton(onClick = { confirmer = true }, modifier = Modifier.fillMaxWidth()) {
@@ -107,5 +172,13 @@ fun EcranReglages(etat: EtatJeu, modifier: Modifier = Modifier, modifierEtat: Mo
             },
             dismissButton = { TextButton(onClick = { confirmer = false }) { Text("Annuler") } },
         )
+    }
+}
+
+@Composable
+private fun LigneMultiplicateur(titre: String, valeur: Double, onValeur: (Double) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(titre, Modifier.weight(1f))
+        ChampNombre(valeur, titre, Modifier.width(120.dp), zeroAutorise = false, onValeur = onValeur)
     }
 }

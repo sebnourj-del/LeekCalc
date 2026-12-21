@@ -26,9 +26,6 @@ class Chaine private constructor(
 ) {
     val nom: String get() = produit.nomCourt
 
-    /** Ce que rapporte un produit final, surplus vendu compris. */
-    val valeur: Double get() = produit.prix + surplus.entries.sumOf { (r, q) -> r.prix * q }
-
     companion object {
         private val CHAINES = Recette.entries.associateWith(::construire)
 

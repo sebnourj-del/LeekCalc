@@ -75,7 +75,8 @@ class CalculsTest {
     }
 
     @Test fun `gains et multiplicateurs`() {
-        assertEquals(85_283.0, gainParMinute(total, Recette.STEAK.chaine)!!, 1.0)
+        assertEquals(85_283.0, gainParMinute(total, Recette.STEAK.chaine, Valeurs(bonusMonde = 1.0))!!, 1.0)
+        assertEquals("bonus du monde x2 par défaut", 170_566.0, gainParMinute(total, Recette.STEAK.chaine)!!, 2.0)
         assertEquals(31.9, multiplicateur(total, Recette.STEAK.chaine)!!, 0.05)
         assertEquals(58.8, multiplicateur(total, Recette.BURGER.chaine)!!, 0.05)
         assertEquals(112.4, multiplicateur(total, Recette.KIT.chaine)!!, 0.05)

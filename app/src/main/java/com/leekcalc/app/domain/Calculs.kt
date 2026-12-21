@@ -4,8 +4,37 @@ import kotlin.math.ceil
 import kotlin.math.log2
 import kotlin.math.pow
 
-/** Ce que le joueur possède pour une recette. */
-data class Usine(val niveau: Int, val nombre: Int, val vitesseNiv1: Double)
+/**
+ * Ce que le joueur possède pour une recette.
+ * [vitesseNiv1] : vitesse réelle d'une usine au niveau 1 (multiplicateur de vitesse compris).
+ * [vitesseAffichee] : vitesse lue dans la fiche de l'usine au niveau [niveau] ; si elle est connue,
+ * elle remplace le calcul fait à partir de [vitesseNiv1].
+ */
+data class Usine(
+    val niveau: Int,
+    val nombre: Int,
+    val vitesseNiv1: Double,
+    val vitesseAffichee: Double? = null,
+)
+
+/**
+ * Multiplicateurs de valeur. Le prix effectif d'un produit est son prix de base multiplié par
+ * le bonus du monde, le multiplicateur du poireau, puis ceux (valeur × raffinage) de ce produit
+ * et de toutes les recettes en amont dans sa chaîne.
+ */
+data class Valeurs(
+    val bonusMonde: Double = 2.0,
+    val poireau: Double = 1.0,
+    val parRecette: Map<Recette, Double> = emptyMap(),
+    val raffinage: Map<Recette, Double> = emptyMap(),
+) {
+    val prixPoireau: Double get() = bonusMonde * poireau
+
+    fun prixEffectif(recette: Recette): Double =
+        recette.chaine.lignes.fold(recette.prix * prixPoireau) { prix, ligne ->
+            prix * (parRecette[ligne.recette] ?: 1.0) * (raffinage[ligne.recette] ?: 1.0)
+        }
+}
 
 enum class EtatUsine(val libelle: String) {
     OK("OK"),
@@ -41,21 +70,36 @@ const val NOMBRE_MAX = 9_999
 /** V = v1 × 2^(n − 1) */
 fun vitesseUsine(vitesseNiv1: Double, niveau: Int): Double = vitesseNiv1 * 2.0.pow(niveau - 1)
 
-fun cadenceActuelle(usine: Usine): Double =
-    vitesseUsine(usine.vitesseNiv1, usine.niveau) * usine.nombre
+/** Vitesse d'une usine au niveau [n] : la vitesse affichée × 2^(n − niveau actuel) si elle est connue. */
+fun vitesseAuNiveau(usine: Usine, n: Int): Double =
+    usine.vitesseAffichee?.let { it * 2.0.pow(n - usine.niveau) } ?: vitesseUsine(usine.vitesseNiv1, n)
+
+fun cadenceActuelle(usine: Usine): Double = vitesseAuNiveau(usine, usine.niveau) * usine.nombre
 
 /** P = L × u / T */
 fun productionNecessaire(totalPoireaux: Double, ligne: LigneChaine, chaine: Chaine): Double =
     if (chaine.totalPoireaux > 0) totalPoireaux * ligne.unitesParProduit / chaine.totalPoireaux else 0.0
 
-/** max(1, ceil(log2(P / v1)) + 1) */
-fun niveauAViser(production: Double, vitesseNiv1: Double): Int? {
-    val rapport = production / vitesseNiv1
+/** ceil(log2(rapport)), exact sur les puissances de 2. `null` si le rapport n'a pas de sens. */
+private fun doublements(rapport: Double): Int? {
     if (!rapport.isFinite() || rapport <= 0.0) return null
-    var doublements = ceil(log2(rapport)).toInt()
+    var d = ceil(log2(rapport)).toInt()
     // log2 peut dépasser un entier d'un cheveu (2^29 donne 29,000000000000004).
-    if (2.0.pow(doublements - 1) >= rapport) doublements--
-    return maxOf(1, doublements + 1)
+    if (2.0.pow(d - 1) >= rapport) d--
+    return d
+}
+
+/** max(1, ceil(log2(P / v1)) + 1) */
+fun niveauAViser(production: Double, vitesseNiv1: Double): Int? =
+    doublements(production / vitesseNiv1)?.let { maxOf(1, it + 1) }
+
+/**
+ * Avec une vitesse affichée : niveau actuel + max(0, ceil(log2(P / vitesse affichée))).
+ * Sinon, le calcul à partir de la vitesse niveau 1.
+ */
+fun niveauAViser(production: Double, usine: Usine): Int? {
+    val affichee = usine.vitesseAffichee ?: return niveauAViser(production, usine.vitesseNiv1)
+    return doublements(production / affichee)?.let { usine.niveau + maxOf(0, it) }
 }
 
 /** ceil(P / V) */
@@ -70,13 +114,18 @@ fun etatUsine(production: Double, usine: Usine): EtatUsine = when {
     else -> EtatUsine.A_AMELIORER
 }
 
-/** Gain par minute si tous les poireaux passent dans la chaîne (sous-produits en trop vendus). */
-fun gainParMinute(totalPoireaux: Double, chaine: Chaine): Double? =
-    (totalPoireaux * chaine.valeur / chaine.totalPoireaux * 60).takeIf { it.isFinite() && it > 0 }
+/** Ce que rapporte un produit final, surplus vendu compris, aux prix effectifs. */
+fun valeurChaine(chaine: Chaine, valeurs: Valeurs): Double =
+    valeurs.prixEffectif(chaine.produit) + chaine.surplus.entries.sumOf { (r, q) -> valeurs.prixEffectif(r) * q }
 
-/** Gain de la chaîne ÷ gain des mêmes poireaux vendus bruts (1 pièce chacun). */
-fun multiplicateur(totalPoireaux: Double, chaine: Chaine): Double? =
-    gainParMinute(totalPoireaux, chaine)?.let { it / (totalPoireaux * 60) }?.takeIf { it.isFinite() }
+/** Gain par minute si tous les poireaux passent dans la chaîne (sous-produits en trop vendus), hors pourboires. */
+fun gainParMinute(totalPoireaux: Double, chaine: Chaine, valeurs: Valeurs = Valeurs()): Double? =
+    (totalPoireaux * valeurChaine(chaine, valeurs) / chaine.totalPoireaux * 60).takeIf { it.isFinite() && it > 0 }
+
+/** Gain de la chaîne ÷ gain des mêmes poireaux vendus bruts. */
+fun multiplicateur(totalPoireaux: Double, chaine: Chaine, valeurs: Valeurs = Valeurs()): Double? =
+    gainParMinute(totalPoireaux, chaine, valeurs)
+        ?.let { it / (totalPoireaux * 60 * valeurs.prixPoireau) }?.takeIf { it.isFinite() }
 
 /** La chaîne la plus haute dont toutes les usines existent, sinon Steak. */
 fun chaineParDefaut(usines: Map<Recette, Usine>): Recette =
@@ -84,7 +133,12 @@ fun chaineParDefaut(usines: Map<Recette, Usine>): Recette =
         produit.chaine.lignes.all { (usines[it.recette]?.nombre ?: 0) >= 1 }
     } ?: Recette.STEAK
 
-fun calculerPlan(totalPoireaux: Double, chaine: Chaine, usines: Map<Recette, Usine>): Plan {
+fun calculerPlan(
+    totalPoireaux: Double,
+    chaine: Chaine,
+    usines: Map<Recette, Usine>,
+    valeurs: Valeurs = Valeurs(),
+): Plan {
     val lignes = chaine.lignes.map { ligne ->
         val usine = usines.getValue(ligne.recette)
         val production = productionNecessaire(totalPoireaux, ligne, chaine)
@@ -92,10 +146,8 @@ fun calculerPlan(totalPoireaux: Double, chaine: Chaine, usines: Map<Recette, Usi
             recette = ligne.recette,
             usine = usine,
             productionNecessaire = production,
-            niveauAViser = niveauAViser(production, usine.vitesseNiv1),
-            usinesNecessaires = usinesNecessaires(
-                production, vitesseUsine(usine.vitesseNiv1, usine.niveau),
-            ),
+            niveauAViser = niveauAViser(production, usine),
+            usinesNecessaires = usinesNecessaires(production, vitesseAuNiveau(usine, usine.niveau)),
             poireauxAEnvoyer = production * ligne.poireauxDirects,
             poireauxRendus = production * ligne.poireauxRendus,
             etat = etatUsine(production, usine),
@@ -107,8 +159,8 @@ fun calculerPlan(totalPoireaux: Double, chaine: Chaine, usines: Map<Recette, Usi
         surplusVendu = chaine.surplus.mapValues { (_, q) ->
             if (chaine.totalPoireaux > 0) totalPoireaux * q / chaine.totalPoireaux else 0.0
         },
-        gainParMinute = gainParMinute(totalPoireaux, chaine),
-        multiplicateur = multiplicateur(totalPoireaux, chaine),
+        gainParMinute = gainParMinute(totalPoireaux, chaine, valeurs),
+        multiplicateur = multiplicateur(totalPoireaux, chaine, valeurs),
         prochaineAction = prochaineAction(totalPoireaux, lignes),
     )
 }

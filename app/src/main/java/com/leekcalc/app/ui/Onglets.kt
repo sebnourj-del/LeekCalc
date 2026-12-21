@@ -13,13 +13,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -144,13 +148,42 @@ private fun OngletUsines(etat: EtatJeu, modifierEtat: Modification) {
                     }
                 }
             }
+            DetailsUsine(recette, usine.vitesseAffichee, modifierEtat)
         }
+    }
+}
+
+/** Repliés par défaut, pour ne pas surcharger la bulle. */
+@Composable
+private fun DetailsUsine(recette: Recette, vitesseAffichee: Double?, modifierEtat: Modification) {
+    var ouvert by remember { mutableStateOf(false) }
+    TextButton(onClick = { ouvert = !ouvert }) {
+        Text(if (ouvert) "Détails ▴" else "Détails ▾", style = MaterialTheme.typography.labelMedium)
+    }
+    if (ouvert) {
+        Text(
+            "Vitesse affichée dans le jeu (/s)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChampNombreOptionnel(
+            vitesseAffichee,
+            "Vitesse affichée dans le jeu, ${recette.nom}",
+            Modifier.fillMaxWidth(),
+            indication = "vide : calculée",
+        ) { v -> modifierEtat { it.avecVitesseAffichee(recette, v) } }
+        Text(
+            "La valeur de la fiche de l'usine, multiplicateurs compris. Elle remplace le calcul " +
+                "et suit tes changements de niveau.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
 private fun OngletPlan(etat: EtatJeu, modifierEtat: Modification) {
-    val plan = remember(etat) { calculerPlan(etat.totalPoireaux, etat.chaine, etat.usines) }
+    val plan = remember(etat) { calculerPlan(etat.totalPoireaux, etat.chaine, etat.usines, etat.valeurs) }
     val defilement = rememberScrollState()
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -170,6 +203,11 @@ private fun OngletPlan(etat: EtatJeu, modifierEtat: Modification) {
         else "Gain de base : ${formaterGrandNombre(gain)} / min " +
             "(× ${formaterGrandNombre(plan.multiplicateur)} le poireau brut)",
         style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        "hors pourboires",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
         plan.prochaineAction,

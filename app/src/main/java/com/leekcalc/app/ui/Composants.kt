@@ -79,6 +79,43 @@ fun ChampNombre(
     modifier: Modifier = Modifier,
     zeroAutorise: Boolean = true,
     onValeur: (Double) -> Unit,
+) = ChampSaisie(
+    affiche = formaterSaisie(valeur),
+    description = description,
+    modifier = modifier,
+    lire = { texte ->
+        (if (texte.isBlank()) 0.0 else lireSaisie(texte))?.takeIf { zeroAutorise || it > 0 }?.let(::Lu)
+    },
+) { it?.let(onValeur) }
+
+/** Nombre décimal facultatif : vider le champ donne `null`. */
+@Composable
+fun ChampNombreOptionnel(
+    valeur: Double?,
+    description: String,
+    modifier: Modifier = Modifier,
+    indication: String = "vide",
+    onValeur: (Double?) -> Unit,
+) = ChampSaisie(
+    affiche = valeur?.let(::formaterSaisie) ?: "",
+    description = description,
+    modifier = modifier,
+    indication = indication,
+    lire = { texte -> if (texte.isBlank()) Lu(null) else lireSaisie(texte)?.takeIf { it > 0 }?.let(::Lu) },
+    onLu = onValeur,
+)
+
+/** Résultat d'une lecture valide (la valeur peut être `null` pour un champ vide autorisé). */
+private class Lu(val valeur: Double?)
+
+@Composable
+private fun ChampSaisie(
+    affiche: String,
+    description: String,
+    modifier: Modifier,
+    indication: String = "",
+    lire: (String) -> Lu?,
+    onLu: (Double?) -> Unit,
 ) {
     val couleurs = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -87,9 +124,6 @@ fun ChampNombre(
     val signalerSaisie = LocalSaisieActive.current
     var focus by remember { mutableStateOf(false) }
     var brouillon by remember { mutableStateOf(TextFieldValue("")) }
-
-    fun lire(texte: String): Double? =
-        (if (texte.isBlank()) 0.0 else lireSaisie(texte))?.takeIf { zeroAutorise || it > 0 }
 
     // Sélectionne tout au premier appui, pour retaper la valeur directement.
     LaunchedEffect(focus) {
@@ -107,12 +141,12 @@ fun ChampNombre(
         else -> couleurs.outline
     }
     BasicTextField(
-        value = if (focus) brouillon else TextFieldValue(formaterSaisie(valeur)),
+        value = if (focus) brouillon else TextFieldValue(affiche),
         onValueChange = { nouveau ->
             if (focus) {
                 val change = nouveau.text != brouillon.text
                 brouillon = nouveau
-                if (change) lire(nouveau.text)?.let(onValeur)
+                if (change) lire(nouveau.text)?.let { onLu(it.valeur) }
             }
         },
         singleLine = true,
@@ -122,10 +156,18 @@ fun ChampNombre(
         cursorBrush = SolidColor(couleurs.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        decorationBox = { champ ->
+            Box(contentAlignment = Alignment.Center) {
+                if (!focus && affiche.isEmpty() && indication.isNotEmpty()) {
+                    Text(indication, style = MaterialTheme.typography.bodyMedium, color = couleurs.outline)
+                }
+                champ()
+            }
+        },
         modifier = modifier
             .onFocusChanged {
                 if (it.isFocused != focus) {
-                    if (it.isFocused) brouillon = TextFieldValue(formaterSaisie(valeur))
+                    if (it.isFocused) brouillon = TextFieldValue(affiche)
                     focus = it.isFocused
                     signalerSaisie(it.isFocused)
                 }

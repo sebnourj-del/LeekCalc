@@ -3,7 +3,8 @@ package com.leekcalc.app.domain
 /**
  * Les douze recettes du monde 2, de la plus en amont à la plus en aval.
  * [vitesseNiv1] est la production d'UNE usine au niveau 1, en unités par seconde.
- * Ces vitesses sont modifiables dans « Réglages avancés ».
+ * Relevées avec le multiplicateur « (x3) » du jeu ; modifiables dans « Réglages avancés ».
+ * Jus : 34,13 /s au niveau 9 ÷ 2^8 = 0,13333.
  */
 enum class Recette(
     val nom: String,
@@ -11,7 +12,7 @@ enum class Recette(
     val prix: Double,
     val vitesseNiv1: Double,
 ) {
-    JUS("Jus de Poireau", "Jus", 60.0, 0.13),
+    JUS("Jus de Poireau", "Jus", 60.0, 0.13333),
     PROTEINE("Protéine de Poireau", "Protéine", 2e3, 0.013),
     PAIN("Pain de Poireau", "Pain", 12e3, 0.0037),
     STEAK("Steak de Poireau", "Steak", 220e3, 0.00014),
