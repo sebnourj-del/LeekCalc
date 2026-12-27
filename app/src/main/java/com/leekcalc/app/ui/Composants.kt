@@ -78,11 +78,13 @@ fun ChampNombre(
     description: String,
     modifier: Modifier = Modifier,
     zeroAutorise: Boolean = true,
+    avecUnites: Boolean = false,
     onValeur: (Double) -> Unit,
 ) = ChampSaisie(
     affiche = formaterSaisie(valeur),
     description = description,
     modifier = modifier,
+    avecUnites = avecUnites,
     lire = { texte ->
         (if (texte.isBlank()) 0.0 else lireSaisie(texte))?.takeIf { zeroAutorise || it > 0 }?.let(::Lu)
     },
@@ -101,6 +103,7 @@ fun ChampNombreOptionnel(
     description = description,
     modifier = modifier,
     indication = indication,
+    avecUnites = true,
     lire = { texte -> if (texte.isBlank()) Lu(null) else lireSaisie(texte)?.takeIf { it > 0 }?.let(::Lu) },
     onLu = onValeur,
 )
@@ -114,6 +117,7 @@ private fun ChampSaisie(
     description: String,
     modifier: Modifier,
     indication: String = "",
+    avecUnites: Boolean = false,
     lire: (String) -> Lu?,
     onLu: (Double?) -> Unit,
 ) {
@@ -154,7 +158,12 @@ private fun ChampSaisie(
             color = couleurs.onSurface, textAlign = TextAlign.Center,
         ),
         cursorBrush = SolidColor(couleurs.primary),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        // Le clavier numérique n'a pas de lettres : il en faut pour écrire « 1,2a ».
+        keyboardOptions = KeyboardOptions(
+            autoCorrectEnabled = false,
+            keyboardType = if (avecUnites) KeyboardType.Text else KeyboardType.Decimal,
+            imeAction = ImeAction.Done,
+        ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         decorationBox = { champ ->
             Box(contentAlignment = Alignment.Center) {

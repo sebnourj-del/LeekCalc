@@ -114,13 +114,23 @@ private fun OngletChamps(etat: EtatJeu, modifierEtat: Modification) {
                 focusManager.clearFocus()
                 changer { ajusterVitesse(it, -1) }
             }
-            ChampNombre(vitesse, "Vitesse du Champ ${i + 1}", Modifier.weight(1f)) { v -> changer { v } }
+            ChampNombre(
+                vitesse,
+                "Vitesse du Champ ${i + 1}",
+                Modifier.weight(1f),
+                avecUnites = true,
+            ) { v -> changer { v } }
             BoutonRond("+", "Augmenter Champ ${i + 1}") {
                 focusManager.clearFocus()
                 changer { ajusterVitesse(it, 1) }
             }
         }
     }
+    Text(
+        "Tu peux écrire les unités du jeu : 2,5K, 40M, 3B, 1,2a… Attention : B majuscule vient avant a, b minuscule après.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

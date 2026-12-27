@@ -60,7 +60,7 @@ Ce sont les seules autorisations demandées.
 
 ## 4. Utilisation
 
-1. Dans l'appli, remplis les onglets **Champs** (vitesse de chaque champ, en poireaux par seconde) et **Usines** (ton niveau et ton nombre d'usines pour chaque recette). La virgule et le point sont acceptés.
+1. Dans l'appli, remplis les onglets **Champs** (vitesse de chaque champ, en poireaux par seconde) et **Usines** (ton niveau et ton nombre d'usines pour chaque recette). La virgule et le point sont acceptés, ainsi que les unités du jeu : `2,5K`, `40M`, `3B`, `1,2a`… Attention à la casse : `B` (milliard) vient avant `a`, `b` vient après.
 2. Touche **Lancer la bulle**, puis ouvre le jeu.
 3. **Bulle repliée** : déplace-la au doigt. Elle se colle au bord gauche ou droit quand tu la lâches. Pour l'arrêter, fais-la glisser sur le **X** rouge en bas de l'écran.
 4. **Touche la bulle** pour ouvrir le panneau. Tu peux le déplacer par sa barre de titre « Leek Calc », et le replier avec le bouton **–**.

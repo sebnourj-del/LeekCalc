@@ -80,6 +80,21 @@ class EcransTest {
         capturer("champs")
     }
 
+    @Test fun `champ en unites du jeu`() {
+        afficherPanneau()
+        val champ = regle.onNodeWithContentDescription("Vitesse du Champ 1")
+        champ.performClick()
+        champ.performTextReplacement("1,2a")
+        champ.performImeAction()
+        regle.waitForIdle()
+        assertEquals(1.2e12, etat.champs[0], 0.0)
+        regle.onNodeWithText("1,2a").assertIsDisplayed()
+        regle.onNodeWithText("1,2a poireaux/s").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Augmenter Champ 1").performClick()
+        regle.onNodeWithText("1,3a poireaux/s").assertIsDisplayed()
+        capturer("champs_unites")
+    }
+
     @Test fun usines() {
         etat = EtatJeu(onglet = Onglet.USINES)
         afficherPanneau()

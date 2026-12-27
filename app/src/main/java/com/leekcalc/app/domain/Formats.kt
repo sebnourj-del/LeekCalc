@@ -61,26 +61,50 @@ fun formaterEntier(x: Double?): String = when {
     else -> formaterGrandNombre(x)
 }
 
-/** Texte d'un champ de saisie : jamais de notation scientifique. */
-fun formaterSaisie(x: Double): String =
-    if (!x.isFinite()) "0"
-    else BigDecimal(x.toString()).stripTrailingZeros().toPlainString().replace('.', ',')
+/** Au-delà de « j », les lettres « k » et « m » se confondraient avec K et M à la saisie. */
+private const val RANG_SAISIE_MAX = 13
 
-/** Accepte la virgule et le point. Renvoie `null` si le texte n'est pas un nombre positif simple. */
-fun lireSaisie(texte: String): Double? {
-    val propre = texte.filterNot { it.isWhitespace() }.replace(',', '.')
-    if (!Regex("""\d{1,15}(\.\d{0,20})?|\.\d{1,20}""").matches(propre)) return null
-    return propre.toDoubleOrNull()
+/** Texte d'un champ de saisie : valeur exacte, jamais de notation scientifique. Unité du jeu à partir de B. */
+fun formaterSaisie(x: Double): String {
+    if (!x.isFinite()) return "0"
+    val exact = BigDecimal(x.toString())
+    val rang = (exact.precision() - exact.scale() - 1) / 3
+    val unite = if (rang in 3..RANG_SAISIE_MAX) rang else 0
+    return exact.movePointLeft(3 * unite).stripTrailingZeros().toPlainString().replace('.', ',') + suffixe(unite)
 }
 
-/** Boutons − et + des champs : le pas suit l'ordre de grandeur de la vitesse. */
+/**
+ * Rang d'une unité saisie, `null` si elle est inconnue. La casse ne compte que pour B (milliard)
+ * et b (après a) ; k et m valent K et M.
+ */
+private fun rangUnite(unite: String): Int? = when {
+    unite.isEmpty() -> 0
+    unite.equals("K", ignoreCase = true) -> 1
+    unite.equals("M", ignoreCase = true) -> 2
+    unite == "B" -> 3
+    else -> unite.lowercase(Locale.ROOT)
+        .takeIf { u -> u.all { it in 'a'..'z' } }
+        ?.fold(0) { n, c -> n * 26 + (c - 'a' + 1) }
+        ?.plus(3)
+}
+
+private val SAISIE = Regex("""(\d{1,45}(?:\.\d{0,20})?|\.\d{1,20})([A-Za-z]{0,2})""")
+
+/**
+ * Accepte la virgule, le point et les unités du jeu (« 2,5K », « 1,2a »).
+ * Renvoie `null` si le texte n'est pas un nombre positif simple.
+ */
+fun lireSaisie(texte: String): Double? {
+    val propre = texte.filterNot { it.isWhitespace() }.replace(',', '.')
+    val (nombre, unite) = SAISIE.matchEntire(propre)?.destructured ?: return null
+    val rang = rangUnite(unite) ?: return null
+    return BigDecimal(nombre).movePointRight(3 * rang).toDouble().takeIf { it.isFinite() }
+}
+
+/** Boutons − et + des champs : le pas suit l'ordre de grandeur de la vitesse (0,1 au minimum). */
 fun ajusterVitesse(x: Double, sens: Int): Double {
-    val pas = when {
-        x < 10 -> "0.1"
-        x < 100 -> "1"
-        x < 1_000 -> "10"
-        else -> "100"
-    }
-    return (BigDecimal(x.toString()) + BigDecimal(pas) * BigDecimal(sens))
+    val exact = BigDecimal(x.toString())
+    val pas = BigDecimal.ONE.scaleByPowerOfTen((exact.precision() - exact.scale() - 2).coerceAtLeast(-1))
+    return (exact + pas * BigDecimal(sens))
         .setScale(6, RoundingMode.HALF_UP).toDouble().coerceAtLeast(0.0)
 }
