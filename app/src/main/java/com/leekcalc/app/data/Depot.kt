@@ -49,6 +49,7 @@ private val CLE_MULT_VITESSE = doublePreferencesKey("mult_vitesse")
 private val CLE_BONUS_MONDE = doublePreferencesKey("bonus_monde")
 private val CLE_MULT_POIREAU = doublePreferencesKey("mult_poireau")
 private val CLE_CHAINE = stringPreferencesKey("chaine")
+private val CLE_SOUS_PRODUITS = booleanPreferencesKey("reutiliser_sous_produits")
 private val CLE_ONGLET = stringPreferencesKey("onglet")
 private val CLE_OPACITE = floatPreferencesKey("opacite_bulle")
 private val CLE_TAILLE = stringPreferencesKey("taille_panneau")
@@ -71,6 +72,7 @@ private fun Preferences.versEtat(): EtatJeu {
         multValeur = d.multValeur.mapValues { (r, defaut) -> this[cleMultValeur(r)] ?: defaut },
         raffinage = d.raffinage.mapValues { (r, defaut) -> this[cleRaffinage(r)] ?: defaut },
         chaineChoisie = Recette.entries.find { it.name == this[CLE_CHAINE] },
+        reutiliserSousProduits = this[CLE_SOUS_PRODUITS] ?: d.reutiliserSousProduits,
         onglet = Onglet.entries.find { it.name == this[CLE_ONGLET] } ?: d.onglet,
         opaciteBulle = this[CLE_OPACITE] ?: d.opaciteBulle,
         taillePanneau = TaillePanneau.entries.find { it.name == this[CLE_TAILLE] } ?: d.taillePanneau,
@@ -100,6 +102,7 @@ private fun MutablePreferences.ecrire(e: EtatJeu) {
     e.multValeur.forEach { (r, v) -> this[cleMultValeur(r)] = v }
     e.raffinage.forEach { (r, v) -> this[cleRaffinage(r)] = v }
     if (e.chaineChoisie == null) remove(CLE_CHAINE) else this[CLE_CHAINE] = e.chaineChoisie.name
+    this[CLE_SOUS_PRODUITS] = e.reutiliserSousProduits
     this[CLE_ONGLET] = e.onglet.name
     this[CLE_OPACITE] = e.opaciteBulle
     this[CLE_TAILLE] = e.taillePanneau.name

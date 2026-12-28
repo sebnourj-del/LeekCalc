@@ -59,6 +59,8 @@ data class Plan(
     val lignes: List<LignePlan>,
     /** Sous-produits vendus, en unités par seconde. */
     val surplusVendu: Map<Recette, Double>,
+    /** Poireaux rendus et vendus par seconde, quand ils ne sont pas réutilisés. */
+    val poireauxVendus: Double,
     val gainParMinute: Double?,
     val multiplicateur: Double?,
     val prochaineAction: String,
@@ -116,7 +118,8 @@ fun etatUsine(production: Double, usine: Usine): EtatUsine = when {
 
 /** Ce que rapporte un produit final, surplus vendu compris, aux prix effectifs. */
 fun valeurChaine(chaine: Chaine, valeurs: Valeurs): Double =
-    valeurs.prixEffectif(chaine.produit) + chaine.surplus.entries.sumOf { (r, q) -> valeurs.prixEffectif(r) * q }
+    valeurs.prixEffectif(chaine.produit) + chaine.surplus.entries.sumOf { (r, q) -> valeurs.prixEffectif(r) * q } +
+        chaine.poireauxVendus * valeurs.prixPoireau
 
 /** Gain par minute si tous les poireaux passent dans la chaîne (sous-produits en trop vendus), hors pourboires. */
 fun gainParMinute(totalPoireaux: Double, chaine: Chaine, valeurs: Valeurs = Valeurs()): Double? =
@@ -159,6 +162,8 @@ fun calculerPlan(
         surplusVendu = chaine.surplus.mapValues { (_, q) ->
             if (chaine.totalPoireaux > 0) totalPoireaux * q / chaine.totalPoireaux else 0.0
         },
+        poireauxVendus =
+            if (chaine.totalPoireaux > 0) totalPoireaux * chaine.poireauxVendus / chaine.totalPoireaux else 0.0,
         gainParMinute = gainParMinute(totalPoireaux, chaine, valeurs),
         multiplicateur = multiplicateur(totalPoireaux, chaine, valeurs),
         prochaineAction = prochaineAction(totalPoireaux, lignes),

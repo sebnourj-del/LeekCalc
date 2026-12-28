@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -207,6 +210,27 @@ private fun OngletPlan(etat: EtatJeu, modifierEtat: Modification) {
             )
         }
     }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(etat.reutiliserSousProduits, role = Role.Switch) { actif ->
+                modifierEtat { it.copy(reutiliserSousProduits = actif) }
+            },
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Réutiliser les sous-produits", style = MaterialTheme.typography.bodyMedium)
+            if (!etat.reutiliserSousProduits) {
+                Text(
+                    "Désactivé : ils sont comptés comme vendus",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = etat.reutiliserSousProduits, onCheckedChange = null)
+    }
     val gain = plan.gainParMinute
     Text(
         if (gain == null) "Gain de base : $TIRET"
@@ -229,9 +253,12 @@ private fun OngletPlan(etat: EtatJeu, modifierEtat: Modification) {
             .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
             .padding(10.dp),
     )
-    plan.surplusVendu.forEach { (recette, debit) ->
+    val ventes = plan.surplusVendu.map { (recette, debit) -> recette.nomCourt to debit } +
+        listOf("Poireau" to plan.poireauxVendus).filter { it.second > 0 }
+    ventes.forEach { (nom, debit) ->
         Text(
-            "En trop, vendu : ${formaterCadence(debit)} ${recette.nomCourt}",
+            "${if (etat.reutiliserSousProduits) "En trop, vendu" else "Sous-produit vendu"} : " +
+                "${formaterCadence(debit)} $nom",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

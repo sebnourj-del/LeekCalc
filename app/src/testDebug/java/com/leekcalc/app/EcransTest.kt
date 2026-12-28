@@ -145,6 +145,23 @@ class EcransTest {
         capturer("plan_quantique")
     }
 
+    @Test fun `sous-produits desactives`() {
+        etat = EtatJeu(
+            champs = listOf(1.2e12), onglet = Onglet.PLAN,
+            chaineChoisie = Recette.EXPERIMENTAL, taillePanneau = TaillePanneau.GRAND,
+        )
+        afficherPanneau(TaillePanneau.GRAND)
+        capturer("sous_produits_actifs")
+        regle.onNodeWithText("Réutiliser les sous-produits").performClick()
+        regle.waitForIdle()
+        assertEquals(false, etat.reutiliserSousProduits)
+        regle.onNodeWithText("Désactivé : ils sont comptés comme vendus").assertIsDisplayed()
+        capturer("sous_produits_desactives")
+        regle.onNodeWithText("Réutiliser les sous-produits").performClick()
+        regle.waitForIdle()
+        assertEquals(true, etat.reutiliserSousProduits)
+    }
+
     @Test fun `plan en petit panneau`() {
         etat = EtatJeu(onglet = Onglet.PLAN, chaineChoisie = Recette.QUANTIQUE)
         afficherPanneau(TaillePanneau.PETIT)

@@ -49,13 +49,14 @@ class DepotTest {
                     niveaux = it.niveaux + (Recette.KIT to 9),
                     nombres = it.nombres + (Recette.PAIN to 3),
                     vitesses = it.vitesses + (Recette.KIT to 0.00000006),
-                    chaineChoisie = Recette.QUANTIQUE, onglet = Onglet.PLAN,
+                    chaineChoisie = Recette.QUANTIQUE, reutiliserSousProduits = false, onglet = Onglet.PLAN,
                     bulleAGauche = false, bulleHauteur = 0.7f, accueilVu = true,
                 )
             }
             attendu = depot.etat.first()
         }
         assertEquals(120.5, attendu.champs[2], 0.0)
+        assertEquals(false, attendu.reutiliserSousProduits)
         avecDepot(fichier) { assertEquals(attendu, it.etat.first()) }
     }
 

@@ -72,6 +72,8 @@ L'onglet **Plan** te montre, pour le produit choisi (n'importe laquelle des 12 r
 - **la prochaine action à faire** : l'usine qui bloque la chaîne, la plus en amont ;
 - pour chaque usine : la cadence nécessaire, le niveau à viser avec une seule usine, le nombre d'usines nécessaires à ton niveau actuel, les poireaux à lui envoyer par seconde, et son état (vert **OK**, orange **À améliorer**, gris **À construire**).
 
+L'interrupteur **Réutiliser les sous-produits** est activé par défaut : ce que les usines rendent en plus (jus, extraits, poireaux…) revient dans la chaîne. Désactivé, tout est compté comme vendu et tes usines doivent produire davantage.
+
 Tout ce que tu saisis est enregistré tout de suite, et reste après un redémarrage du téléphone. L'appli et la bulle partagent les mêmes données : une modification d'un côté apparaît aussitôt de l'autre.
 
 ## 5. Réglages avancés

@@ -90,6 +90,33 @@ class CalculsTest {
         }
     }
 
+    @Test fun `sous-produits non reutilises`() {
+        // Burger : 12 steaks et 24 pains demandent 3 792 jus ; les 1 500 rendus ne sont plus déduits.
+        val burger = Chaine.de(Recette.BURGER, reutilise = false)
+        assertEquals(3_792.0, burger.lignes.last().unitesParProduit, 1e-9)
+        assertEquals(85_080.0 + 1_500 * 15, burger.totalPoireaux, 1e-9)
+        assertEquals(mapOf(Recette.JUS to 1_500.0), burger.surplus)
+        val valeurs = Valeurs(bonusMonde = 1.0)
+        assertEquals(5e6 + 1_500 * 60, valeurChaine(burger, valeurs), 1e-6)
+
+        // Poireau Expérimental : 5K extraits et 8a poireaux rendus.
+        fun extraits(c: Chaine) = c.lignes.first { it.recette == Recette.EXTRAIT }.unitesParProduit
+        val avec = Chaine.de(Recette.EXPERIMENTAL)
+        val sans = Chaine.de(Recette.EXPERIMENTAL, reutilise = false)
+        assertEquals(20_600.0, extraits(avec), 1e-6)
+        assertEquals(25_600.0, extraits(sans), 1e-6)
+        assertEquals(0.0, avec.poireauxVendus, 0.0)
+        assertEquals(8e12 + 25_600 * 600e6, sans.poireauxVendus, 1.0)
+
+        for (produit in Recette.entries) {
+            val chaine = Chaine.de(produit, reutilise = false)
+            val plan = calculerPlan(total, chaine, usines())
+            assertEquals(produit.nom, total, plan.lignes.sumOf { it.poireauxAEnvoyer - it.poireauxRendus }, total * 1e-9)
+            assertTrue(produit.nom, chaine.totalPoireaux >= produit.chaine.totalPoireaux)
+        }
+        assertEquals(Recette.STEAK.chaine.lignes, Chaine.de(Recette.STEAK, reutilise = false).lignes)
+    }
+
     @Test fun `la prochaine action vise l'usine la plus en amont`() {
         assertEquals(
             "Construis l'usine Pain (niveau 3 à viser)",

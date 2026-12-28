@@ -1,6 +1,5 @@
 package com.leekcalc.app.data
 
-import com.leekcalc.app.domain.chaine as chaineDe
 import com.leekcalc.app.domain.Chaine
 import com.leekcalc.app.domain.Recette
 import com.leekcalc.app.domain.Usine
@@ -39,6 +38,8 @@ data class EtatJeu(
     val raffinage: Map<Recette, Double> = Recette.entries.associateWith { 1.0 },
     /** `null` tant que le joueur n'a pas choisi : la chaîne est alors présélectionnée. */
     val chaineChoisie: Recette? = null,
+    /** Renvoyer les sous-produits dans la chaîne ; sinon ils sont comptés comme vendus. */
+    val reutiliserSousProduits: Boolean = true,
     val onglet: Onglet = Onglet.CHAMPS,
     val opaciteBulle: Float = 0.8f,
     val taillePanneau: TaillePanneau = TaillePanneau.MOYEN,
@@ -81,5 +82,5 @@ data class EtatJeu(
     /** Produit final de la chaîne affichée dans l'onglet Plan. */
     val produitChaine: Recette get() = chaineChoisie ?: chaineParDefaut(usines)
 
-    val chaine: Chaine get() = produitChaine.chaineDe
+    val chaine: Chaine get() = Chaine.de(produitChaine, reutiliserSousProduits)
 }

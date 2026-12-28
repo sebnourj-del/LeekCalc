@@ -14,6 +14,7 @@ data class LigneChaine(
 /**
  * Chaîne complète menant à [produit]. Les sous-produits (le jus rendu par les burgers, les protéines
  * rendues par l'extrait…) sont renvoyés dans la chaîne ; ce qui dépasse les besoins est vendu.
+ * Si [reutilise] est faux, rien n'est renvoyé : tous les sous-produits sont vendus.
  */
 class Chaine private constructor(
     val produit: Recette,
@@ -23,20 +24,26 @@ class Chaine private constructor(
     val totalPoireaux: Double,
     /** Sous-produits en trop, vendus, pour un produit final. */
     val surplus: Map<Recette, Double>,
+    /** Poireaux rendus puis vendus, pour un produit final (0 s'ils sont réutilisés). */
+    val poireauxVendus: Double,
+    val reutilise: Boolean,
 ) {
     val nom: String get() = produit.nomCourt
 
     companion object {
-        private val CHAINES = Recette.entries.associateWith(::construire)
+        private val AVEC_REUTILISATION = Recette.entries.associateWith { construire(it, true) }
+        private val SANS_REUTILISATION = Recette.entries.associateWith { construire(it, false) }
 
-        fun de(produit: Recette): Chaine = CHAINES.getValue(produit)
+        fun de(produit: Recette, reutilise: Boolean = true): Chaine =
+            (if (reutilise) AVEC_REUTILISATION else SANS_REUTILISATION).getValue(produit)
 
         /** Les recettes ne consomment que des recettes de rang inférieur : on descend dans l'ordre. */
-        private fun construire(produit: Recette): Chaine {
+        private fun construire(produit: Recette, reutilise: Boolean): Chaine {
             val besoin = mutableMapOf(produit to 1.0)
             val lignes = mutableListOf<LigneChaine>()
             val surplus = mutableMapOf<Recette, Double>()
             var poireaux = 0.0
+            var poireauxVendus = 0.0
             for (recette in Recette.entries.filter { it.ordinal <= produit.ordinal }.reversed()) {
                 val net = besoin[recette] ?: continue
                 if (net <= 0.0) {
@@ -44,12 +51,17 @@ class Chaine private constructor(
                     continue
                 }
                 val f = recette.formule
-                lignes += LigneChaine(recette, net, f.poireaux, f.poireauxRendus)
-                poireaux += net * (f.poireaux - f.poireauxRendus)
+                val rendus = if (reutilise) f.poireauxRendus else 0.0
+                lignes += LigneChaine(recette, net, f.poireaux, rendus)
+                poireaux += net * (f.poireaux - rendus)
+                poireauxVendus += net * (f.poireauxRendus - rendus)
                 f.ingredients.forEach { (r, q) -> besoin[r] = (besoin[r] ?: 0.0) + net * q }
-                f.rend.forEach { (r, q) -> besoin[r] = (besoin[r] ?: 0.0) - net * q }
+                f.rend.forEach { (r, q) ->
+                    if (reutilise) besoin[r] = (besoin[r] ?: 0.0) - net * q
+                    else surplus[r] = (surplus[r] ?: 0.0) + net * q
+                }
             }
-            return Chaine(produit, lignes, poireaux, surplus)
+            return Chaine(produit, lignes, poireaux, surplus, poireauxVendus, reutilise)
         }
     }
 }
